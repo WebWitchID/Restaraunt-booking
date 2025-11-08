@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Restaurant Table Booking & Menu</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <!-- TailwindCSS for design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & Babel for JSX -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      body { margin:0; background:#f3f4f6 }
+      .glass { background:rgba(255,255,255,0.87); box-shadow:0 8px 32px -10px #0002; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="text/babel">
+
+const MENU = [
+  { id: 1, name: "Bruschetta", category: "Starters", price: 8, img: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=400&q=80" },
+  { id: 2, name: "Caesar Salad", category: "Starters", price: 7, img: "https://images.unsplash.com/photo-1516685018646-5499d0a7f7d0?auto=format&fit=crop&w=400&q=80" },
+  { id: 3, name: "Margherita Pizza", category: "Main", price: 14, img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80" },
+  { id: 4, name: "Spaghetti Carbonara", category: "Main", price: 13, img: "https://images.unsplash.com/photo-1523987355523-c7b5b0730b6e?auto=format&fit=crop&w=400&q=80" },
+  { id: 5, name: "Tiramisu", category: "Desserts", price: 9, img: "https://images.unsplash.com/photo-1505250469679-203ad9ced0cb?auto=format&fit=crop&w=400&q=80" },
+  { id: 6, name: "Gelato", category: "Desserts", price: 6, img: "https://images.unsplash.com/photo-1464306076886-debede17fb25?auto=format&fit=crop&w=400&q=80" }
+];
+
+const CATEGORIES = ["All", "Starters", "Main", "Desserts"];
+
+const SEATS = [
+  // Each table has {id, seats, timeSlots:[...] }
+  { id: 1, name: "Table 1", seats: 2, timeSlots: ["6:00 pm","7:00 pm","8:00 pm","9:00 pm"] },
+  { id: 2, name: "Table 2", seats: 4, timeSlots: ["6:00 pm","7:00 pm","8:00 pm","9:00 pm"] },
+  { id: 3, name: "Table 3", seats: 6, timeSlots: ["6:00 pm","7:00 pm","8:00 pm","9:00 pm"] },
+  { id: 4, name: "Table 4", seats: 2, timeSlots: ["6:00 pm","7:00 pm","8:00 pm","9:00 pm"] }
+];
+
+function useTableBooking() {
+  // booking status: { [tableId_timeSlot]: bookingObject }
+  const [bookings, setBookings] = React.useState({});
+  const book = (tableId, time, name, phone) => {
+    setBookings(b=>({...b,[`${tableId}_${time}`]:{name,phone}}));
+  };
+  const cancel = (tableId, time) => {
+    setBookings(b => {
+      const out = {...b};
+      delete out[`${tableId}_${time}`];
+      return out;
+    });
+  };
+  return { bookings, book, cancel };
+}
+
+function TableBooking({ bookings, book, cancel }) {
+  const [selectedTable,setSelectedTable]=React.useState(SEATS[0].id);
+  const [name,setName]=React.useState('');
+  const [phone,setPhone]=React.useState('');
+  const [selectedSlot,setSelectedSlot]=React.useState(SEATS[0].timeSlots[0]);
+  const [error,setError]=React.useState('');
+  const handleBook = ()=>{
+    if(!name.trim() || !phone.trim()) {
+      setError('Please provide your name and phone.');
+      return;
+    }
+    if(bookings[`${selectedTable}_${selectedSlot}`]) {
+      setError('This table and time is already booked!');
+      return;
+    }
+    book(selectedTable,selectedSlot,name,phone);
+    setError('');
+    setName('');
+    setPhone('');
+  }
+  return (
+    <div className="glass p-6 rounded-xl mb-6">
+      <h2 className="text-xl font-bold mb-2">Table Reservation</h2>
+      <div className="mb-2 grid grid-cols-1 md:grid-cols-2 gap-2">
+        <div>
+          <label className="block text-sm mb-2 font-semibold">Select Table</label>
+          <select className="w-full p-2 rounded border" value={selectedTable} onChange={e=>setSelectedTable(Number(e.target.value))}>
+            {SEATS.map(s=>(
+              <option value={s.id} key={s.id}>{s.name} ({s.seats} seats)</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm mb-2 font-semibold">Time Slot</label>
+          <select className="w-full p-2 rounded border" value={selectedSlot} onChange={e=>setSelectedSlot(e.target.value)}>
+            {SEATS.find(s=>s.id===selectedTable).timeSlots.map(t=>(
+              <option value={t} key={t}>{t} {bookings[`${selectedTable}_${t}`]?' (Booked!)':''}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="mb-2 grid grid-cols-1 md:grid-cols-2 gap-2">
+        <div>
+          <label className="block text-sm mb-2 font-semibold">Name</label>
+          <input className="w-full p-2 rounded border" value={name} onChange={e=>setName(e.target.value)} placeholder="Your Name"/>
+        </div>
+        <div>
+          <label className="block text-sm mb-2 font-semibold">Phone</label>
+          <input className="w-full p-2 rounded border" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="Phone Number"/>
+        </div>
+      </div>
+      {error && <div className="mb-2 text-sm text-red-500">{error}</div>}
+      <button
+        className="bg-green-600 text-white font-semibold px-4 py-2 rounded hover:bg-green-700 mt-2"
+        onClick={handleBook}
+        disabled={!!bookings[`${selectedTable}_${selectedSlot}`]}
+      >Book Table</button>
+      <div className="mt-6">
+        <h3 className="font-semibold mb-2">Current Bookings</h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+          {Object.entries(bookings).length ?
+            Object.entries(bookings).map(([key,value])=>{
+              const [tid, tslot] = key.split('_');
+              const table = SEATS.find(s=>s.id==tid);
+              return (
+                <div key={key} className="p-2 rounded border flex flex-col gap-1 bg-gray-50">
+                  <div>
+                    <span className="font-bold">{table.name}</span> <span>({tslot})</span>
+                  </div>
+                  <div className="text-sm">Name: {value.name} | Phone: {value.phone}</div>
+                  <button className="text-xs text-red-500 hover:underline self-end" onClick={()=>cancel(Number(tid),tslot)}>Cancel</button>
+                </div>
+              )
+            })
+            : <div className="text-sm text-gray-500">No bookings yet.</div>
+          }
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MenuBrowser() {
+  const [cat,setCat]=React.useState("All");
+  return (
+    <div className="glass p-6 rounded-xl">
+      <h2 className="text-xl font-bold mb-2">Browse Our Menu</h2>
+      <div className="mb-4 flex gap-2 flex-wrap">
+        {CATEGORIES.map(c=>(
+          <button key={c} className={`px-3 py-1 rounded-full font-semibold transition ${cat===c?"bg-green-600 text-white":"bg-gray-200 text-gray-700"}`} onClick={()=>setCat(c)}>
+            {c}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {MENU.filter(m=>cat==="All"||m.category===cat).map(m=>(
+          <div className="rounded-xl shadow overflow-hidden bg-white flex flex-col" key={m.id}>
+            <img src={m.img} alt={m.name} className="h-36 w-full object-cover"/>
+            <div className="p-4 flex-1 flex flex-col justify-between">
+              <div>
+                <div className="font-bold text-lg text-gray-800">{m.name}</div>
+                <div className="text-sm text-gray-500">{m.category}</div>
+              </div>
+              <div className="font-semibold text-green-700 mt-3 text-right">${m.price}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const {bookings,book,cancel} = useTableBooking();
+  return (
+    <div className="max-w-6xl mx-auto py-8 px-4">
+      <div className="mb-8 text-center">
+        <h1 className="text-3xl md:text-4xl font-extrabold text-gray-700 mb-2">🍽️ Welcome to Cosmo Bistro</h1>
+        <p className="text-lg text-gray-500">Reserve a table & explore our menu!</p>
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <TableBooking bookings={bookings} book={book} cancel={cancel}/>
+        <MenuBrowser />
+      </div>
+      <footer className="mt-12 text-center text-gray-400 text-sm">&copy; {new Date().getFullYear()} Cosmo Bistro | Demo Booking & Menu Browser</footer>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+
+    </script>
+  </body>
+</html>
